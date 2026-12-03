@@ -1,0 +1,9 @@
+timestamp,src_ip,dst_ip,dst_port,domain,process,registry_key,file_path,sha256,action
+2026-12-03T02:11:15Z,10.10.20.45,185.220.101.45,4444,update-cdn-telemetry.example,/tmp/.kworker_upd,,/tmp/.kworker_upd,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,outbound_beacon
+2026-12-03T02:11:30Z,10.10.20.45,185.220.101.45,4444,update-cdn-telemetry.example,/tmp/.kworker_upd,,/tmp/.kworker_upd,,outbound_beacon
+2026-12-03T02:11:45Z,10.10.20.45,185.220.101.45,4444,update-cdn-telemetry.example,/tmp/.kworker_upd,,/tmp/.kworker_upd,,outbound_beacon
+2026-12-03T02:12:00Z,10.10.20.45,185.220.101.45,4444,update-cdn-telemetry.example,/tmp/.kworker_upd,,/tmp/.kworker_upd,,outbound_beacon
+2026-12-03T02:12:15Z,10.10.20.45,185.220.101.45,4444,update-cdn-telemetry.example,/tmp/.kworker_upd,,/tmp/.kworker_upd,,outbound_beacon
+2026-12-03T02:12:30Z,10.10.20.45,198.51.100.77,8443,cdn-staging.internal.example,svchost_upd.exe,HKCU\Software\Microsoft\Windows\CurrentVersion\Run\TelemetryAgent,C:\Users\Public\svchost_upd.exe,,persistence_set
+2026-12-03T02:13:10Z,10.10.20.45,198.51.100.77,8080,,mimikatz.exe,HKLM\Software\Microsoft\Windows\CurrentVersion\RunOnce\SyncJob,C:\Users\analyst\AppData\Local\Temp\stage.exe,,process_exec
+2026-12-03T02:14:00Z,10.10.20.14,172.16.0.10,443,intranet.corp.local,chrome.exe,,,9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08,normal_https

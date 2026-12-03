@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberTriage Lite v1.0 — Digital Forensic Triage Command Center</title>
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #111827;
+      --bg-elevated: #1a2333;
+      --bg-input: #0d1422;
+      --border: #263248;
+      --border-strong: #374663;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-cyan-bg: rgba(56, 189, 248, 0.12);
+      --sev-high: #ef4444;
+      --sev-high-bg: rgba(239, 68, 68, 0.16);
+      --sev-high-border: rgba(239, 68, 68, 0.45);
+      --sev-med: #f59e0b;
+      --sev-med-bg: rgba(245, 158, 11, 0.16);
+      --sev-med-border: rgba(245, 158, 11, 0.45);
+      --sev-low: #60a5fa;
+      --sev-low-bg: rgba(96, 165, 250, 0.15);
+      --sev-low-border: rgba(96, 165, 250, 0.4);
+      --ok-green: #10b981;
+      --ok-green-bg: rgba(16, 185, 129, 0.14);
+      --ok-green-border: rgba(16, 185, 129, 0.4);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .hidden { display: none !important; }
+
+    /* Top Command Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+    .topbar-row {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.25);
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+    .pill-green {
+      background: var(--ok-green-bg);
+      color: #34d399;
+      border-color: var(--ok-green-border);
+    }
+    .pill-cyan {
+      background: var(--accent-cyan-bg);
+      color: var(--accent-cyan);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Form Controls & Buttons */
+    input, select, textarea {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #233047; border-color: #4b5e82; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-demo {
+      background: linear-gradient(135deg, #b91c1c, #d97706);
+      border-color: #f59e0b;
+      color: #fff;
+    }
+    .btn-demo:hover { filter: brightness(1.1); }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    /* Navigation Tabs */
+    .navtabs {
+      max-width: 1440px;
+      margin: 10px auto 0;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .navtab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .navtab:hover { color: var(--text-primary); background: var(--bg-surface); }
+    .navtab.active {
+      background: var(--bg-elevated);
+      color: var(--accent-cyan);
+      border-color: var(--border-strong);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Advisory & Status Banners */
+    .banner {
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--border);
+    }
+    .banner-advisory {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+    .banner-error {
+      background: var(--sev-high-bg);
+      border-color: var(--sev-high-border);
+      color: #fecaca;
+    }
+    .banner-success {
+      background: var(--ok-green-bg);
+      border-color: var(--ok-green-border);
+      color: #a7f3d0;
+    }
+
+    /* Cards & Grids */
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Severity & Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-high {
+      background: var(--sev-high-bg);
+      color: #fca5a5;
+      border-color: var(--sev-high-border);
+    }
+    .badge-medium {
+      background: var(--sev-med-bg);
+      color: #fcd34d;
+      border-color: var(--sev-med-border);
+    }
+    .badge-low {
+      background: var(--sev-low-bg);
+      color: #93c5fd;
+      border-color: var(--sev-low-border);
+    }
+    .badge-observed {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+    .badge-verified {
+      background: var(--ok-green-bg);
+      color: #34d399;
+      border-color: var(--ok-green-border);
+    }
+    .badge-mismatch {
+      background: var(--sev-high-bg);
+      color: #f87171;
+      border-color: var(--sev-high-border);
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th {
+      text-align: left;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    .clickable-row { cursor: pointer; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 26px 18px;
+      text-align: center;
+      background: var(--bg-input);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    /* Filter Bar */
+    .filterbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .filterbar input[type="text"] { min-width: 240px; flex: 1; }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 28px;
+      margin-top: 10px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--border-strong);
+    }
+    .tl-item {
+      position: relative;
+      margin-bottom: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .tl-dot {
+      position: absolute;
+      left: -23px;
+      top: 15px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--bg-base);
+    }
+    .tl-dot-high { background: var(--sev-high); box-shadow: 0 0 8px var(--sev-high); }
+    .tl-dot-medium { background: var(--sev-med); }
+    .tl-dot-low { background: var(--sev-low); }
+    .tl-dot-observed { background: var(--text-muted); }
+
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      z-index: 50;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .drawer {
+      width: min(620px, 100vw);
+      height: 100vh;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-strong);
+      overflow-y: auto;
+      padding: 20px 22px 32px;
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.6);
+    }
+    pre.snippet {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #e2e8f0;
+      margin: 6px 0;
+    }
+    .factor-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .form-field { margin-bottom: 11px; }
+    .form-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .form-field input, .form-field select, .form-field textarea { width: 100%; }
+    .subtab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-icon">CT</div>
+        <div>
+          <div class="brand-title">CyberTriage Lite <span class="pill pill-cyan">v1.0</span></div>
+          <div class="brand-sub">
+            <span class="pill pill-green">READ-ONLY QUARANTINE (0444)</span>
+            <span class="pill">ZERO EXTERNAL NETWORK CALLS</span>
+            <span>IT HAPPENS @ RAALE #16</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label style="font-size:12px; color:var(--text-secondary);">Examiner:</label>
+        <input id="globalExaminer" type="text" value="Lead Examiner" style="width:145px;" />
+
+        <label style="font-size:12px; color:var(--text-secondary);">Active Case:</label>
+        <select id="activeCaseSelect" style="min-width:240px; max-width:320px;"></select>
+
+        <button id="btnSeedDemo" class="btn btn-demo">Load Demo Incident &amp; Run Triage</button>
+      </div>
+    </div>
+
+    <nav class="navtabs" id="navTabs">
+      <button class="navtab active" data-tab="dashboard">1. Case Dashboard</button>
+      <button class="navtab" data-tab="evidence">2. Evidence Manager</button>
+      <button class="navtab" data-tab="findings">3. Analysis &amp; Findings</button>
+      <button class="navtab" data-tab="timeline">4. Chronological Timeline</button>
+      <button class="navtab" data-tab="audit">5. Audit Trail</button>
+      <button class="navtab" data-tab="reports">6. Report Centre</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Persistent Advisory & Separation Banner -->
+    <div class="banner banner-advisory">
+      <div>
+        <strong>Forensic Triage Policy:</strong>
+        <strong>Observed Facts</strong> (immutable raw artifacts &amp; SHA-256 hashes) are strictly separated from
+        <strong>Rule / Heuristic Triage Alerts</strong>. All findings are advisory indicators requiring human investigator verification.
+      </div>
+      <span id="activeCaseBadge" class="pill mono">No Case Selected</span>
+    </div>
+
+    <!-- Global Error / Success Banners -->
+    <div id="globalErrorBanner" class="banner banner-error hidden">
+      <div><strong>Validation / Ingestion Error:</strong> <span id="globalErrorText"></span></div>
+      <button class="btn btn-sm" onclick="hideBanners()">Dismiss</button>
+    </div>
+    <div id="globalSuccessBanner" class="banner banner-success hidden">
+      <div><strong>Status:</strong> <span id="globalSuccessText"></span></div>
+      <button class="btn btn-sm" onclick="hideBanners()">Dismiss</button>
+    </div>
+
+    <!-- SCREEN 1: CASE DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="grid-kpi" id="kpiGrid">
+        <div class="card">
+          <div class="kpi-label">Total Evidence</div>
+          <div class="kpi-value" id="kpiEvidence">0</div>
+          <div class="kpi-sub" id="kpiEvidenceVerified">0 verified read-only</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Observed Artifacts</div>
+          <div class="kpi-value" id="kpiArtifacts">0</div>
+          <div class="kpi-sub">Inert static extraction</div>
+        </div>
+        <div class="card" style="border-color: var(--sev-high-border);">
+          <div class="kpi-label" style="color:#fca5a5;">High Alerts (70-100)</div>
+          <div class="kpi-value" style="color:#ef4444;" id="kpiHigh">0</div>
+          <div class="kpi-sub">Review promptly</div>
+        </div>
+        <div class="card" style="border-color: var(--sev-med-border);">
+          <div class="kpi-label" style="color:#fcd34d;">Medium Alerts (40-69)</div>
+          <div class="kpi-value" style="color:#f59e0b;" id="kpiMedium">0</div>
+          <div class="kpi-sub">Inspect in context</div>
+        </div>
+        <div class="card" style="border-color: var(--sev-low-border);">
+          <div class="kpi-label" style="color:#93c5fd;">Low Alerts (0-39)</div>
+          <div class="kpi-value" style="color:#60a5fa;" id="kpiLow">0</div>
+          <div class="kpi-sub">Retain for correlation</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Pending Review</div>
+          <div class="kpi-value" id="kpiNeedsReview">0</div>
+          <div class="kpi-sub" id="kpiConfirmed">0 confirmed</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Create Case Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Create New Investigation Case</h2>
+          </div>
+          <form id="createCaseForm">
+            <div class="form-field">
+              <label for="caseTitleInput">Case Title</label>
+              <input id="caseTitleInput" type="text" required placeholder="e.g. Workstation-04 Suspected Lateral Movement" />
+            </div>
+            <div class="form-field">
+              <label for="caseExaminerInput">Assigned Examiner</label>
+              <input id="caseExaminerInput" type="text" required value="Lead Examiner" />
+            </div>
+            <div class="form-field">
+              <label for="caseNotesInput">Scope / Initial Notes</label>
+              <textarea id="caseNotesInput" rows="2" placeholder="Initial incident context, host identifiers, acquisition notes..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Case</button>
+          </form>
+        </div>
+
+        <!-- Active Case Controls & Quick Demo Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Active Case Controls &amp; Rapid Demo</h2>
+            <button id="btnRescanCase" class="btn btn-sm">Re-verify Hashes &amp; Rescan</button>
+          </div>
+          <div id="activeCaseSummaryBox" style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">
+            Select an existing case, create a new case, or click <strong>Load Demo Incident &amp; Run Triage</strong> to populate synthetic incident evidence immediately.
+          </div>
+          <div class="form-field">
+            <label for="caseStatusSelect">Update Case Status</label>
+            <div style="display:flex; gap:8px;">
+              <select id="caseStatusSelect">
+                <option value="Open">Open</option>
+                <option value="In Review">In Review</option>
+                <option value="Closed">Closed</option>
+              </select>
+              <button id="btnUpdateCaseStatus" class="btn">Save Status</button>
+            </div>
+          </div>
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button id="btnSeedDemoDash" class="btn btn-demo">Load Demo Incident &amp; Run Triage</button>
+            <span style="font-size:12px; color:var(--text-muted);">Ingests <span class="mono">auth_incident.log</span>, <span class="mono">network_connections.csv</span>, and <span class="mono">benign_activity.log</span>.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cases Table & Local IOC Watchlist -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">All Cases</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Title</th>
+                  <th>Examiner</th>
+                  <th>Status</th>
+                  <th>H / M / L</th>
+                </tr>
+              </thead>
+              <tbody id="casesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Local Synthetic IOC Watchlist</h2>
+            <span class="pill">OFFLINE MATCHING</span>
+          </div>
+          <div class="table-wrap" style="max-height: 260px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Indicator</th>
+                  <th>Source / Label</th>
+                </tr>
+              </thead>
+              <tbody id="iocTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: EVIDENCE MANAGER -->
+    <section id="tab-evidence" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-header">
+          <h2 class="card-title">Quarantine Evidence Ingestion (Read-Only Preservation)</h2>
+          <span class="pill pill-green">MAX 25 MB &bull; SHA-256 VERIFIED &bull; CHMOD 0444</span>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div style="font-size:15px; font-weight:700; margin-bottom:4px;">Drop evidence file here or click to browse</div>
+          <div style="font-size:12px; color:var(--text-secondary);">
+            Supported formats: <span class="mono">.log, .txt, .csv, .json, .raw, .dd, .img</span> &mdash;
+            Unsupported, empty, corrupt, or oversized (&gt;25 MB) files are strictly rejected with HTTP 400.
+          </div>
+          <input id="evidenceFileInput" type="file" class="hidden" accept=".log,.txt,.csv,.json,.raw,.dd,.img" />
+          <div id="selectedFileLabel" class="mono" style="margin-top:8px; color:var(--accent-cyan); font-size:12px;"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; align-items:flex-end;">
+          <div style="flex:1; min-width:240px;">
+            <label style="display:block; font-size:11.5px; color:var(--text-secondary); margin-bottom:4px;">Source Description / Host Path</label>
+            <input id="evidenceSourceInput" type="text" style="width:100%;" placeholder="e.g. Host-WS04 /var/log/auth.log" value="Endpoint Evidence Upload" />
+          </div>
+          <button id="btnUploadEvidence" class="btn btn-primary">Ingest &amp; Verify SHA-256</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Quarantined Evidence Inventory</h2>
+          <span style="font-size:12px; color:var(--text-secondary);">Source files are never modified; post-scan SHA-256 confirms byte-level integrity.</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Filename &amp; Source</th>
+                <th>Type / Size</th>
+                <th>Initial SHA-256</th>
+                <th>Post-Scan SHA-256</th>
+                <th>Integrity</th>
+                <th>Imported (UTC / IST)</th>
+              </tr>
+            </thead>
+            <tbody id="evidenceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: ANALYSIS RESULTS & FINDING DETAIL DRAWER -->
+    <section id="tab-findings" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Triage Analysis &amp; Observed Artifacts</h2>
+            <div style="font-size:12px; color:var(--text-secondary);">
+              Click any alert row to open the Finding Detail Drawer with explainable score breakdown and review controls.
+            </div>
+          </div>
+          <div class="subtab-bar" style="margin:0;">
+            <button id="subtabAlertsBtn" class="btn btn-primary btn-sm">Heuristic / Triage Alerts</button>
+            <button id="subtabFactsBtn" class="btn btn-sm">Observed Raw Facts</button>
+          </div>
+        </div>
+
+        <div class="filterbar">
+          <input id="filterKeyword" type="text" placeholder="Search IP, path, domain, rule, raw snippet..." />
+          <select id="filterSeverity">
+            <option value="">All Severities</option>
+            <option value="High">High (70-100)</option>
+            <option value="Medium">Medium (40-69)</option>
+            <option value="Low">Low (0-39)</option>
+          </select>
+          <select id="filterArtifactType">
+            <option value="">All Artifact Types</option>
+            <option value="system_log">system_log</option>
+            <option value="network">network</option>
+            <option value="registry">registry</option>
+            <option value="file_meta">file_meta</option>
+          </select>
+          <select id="filterReviewStatus">
+            <option value="">All Review Statuses</option>
+            <option value="Needs Review">Needs Review</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Dismissed">Dismissed</option>
+            <option value="False Positive">False Positive</option>
+          </select>
+          <button id="btnApplyFilters" class="btn btn-sm">Filter</button>
+        </div>
+
+        <!-- Alerts Table -->
+        <div id="alertsTableContainer" class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Score</th>
+                <th>Advisory Alert &amp; Rule ID</th>
+                <th>Artifact Type &amp; Source</th>
+                <th>Event Time (UTC)</th>
+                <th>Review Status</th>
+              </tr>
+            </thead>
+            <tbody id="findingsTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Observed Raw Facts Table -->
+        <div id="factsTableContainer" class="table-wrap hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>Event Time (UTC / IST)</th>
+                <th>Type</th>
+                <th>Evidence @ Offset</th>
+                <th>Extracted Observable</th>
+                <th>Raw Inert Snippet</th>
+              </tr>
+            </thead>
+            <tbody id="factsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: CHRONOLOGICAL TIMELINE -->
+    <section id="tab-timeline" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Chronological Event Timeline (Sorted by Event Timestamp)</h2>
+          <span class="pill">OBSERVED FACTS + CORRELATED ALERTS</span>
+        </div>
+        <div class="filterbar">
+          <select id="tlFilterSeverity">
+            <option value="">All Events (Alerts + Observed)</option>
+            <option value="High">High Alerts Only</option>
+            <option value="Medium">Medium Alerts Only</option>
+            <option value="Low">Low Alerts Only</option>
+            <option value="Observed">Observed Baseline Only</option>
+          </select>
+          <select id="tlFilterType">
+            <option value="">All Artifact Types</option>
+            <option value="system_log">system_log</option>
+            <option value="network">network</option>
+            <option value="registry">registry</option>
+            <option value="file_meta">file_meta</option>
+          </select>
+          <input id="tlStartTime" type="text" placeholder="Start ISO UTC (e.g. 2026-12-03T02:00:00Z)" style="min-width:220px;" />
+          <input id="tlEndTime" type="text" placeholder="End ISO UTC (e.g. 2026-12-03T03:00:00Z)" style="min-width:220px;" />
+          <button id="btnRefreshTimeline" class="btn btn-sm">Apply Timeline Filter</button>
+        </div>
+        <div id="timelineList" class="timeline"></div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: AUDIT TRAIL -->
+    <section id="tab-audit" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Immutable Chain-of-Custody Audit Trail</h2>
+          <span class="pill pill-green">APPEND-ONLY LOG</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp (UTC / IST)</th>
+                <th>Examiner / User</th>
+                <th>Action</th>
+                <th>Chain-of-Custody Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 6: REPORT CENTRE -->
+    <section id="tab-reports" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Forensic Triage Report Centre</h2>
+          <span class="pill pill-cyan">CyberTriage Lite v1.0</span>
+        </div>
+
+        <div class="banner banner-advisory">
+          <div>
+            <strong>Mandatory Limitations &amp; Hash Integrity Note (Included in All Exports):</strong><br />
+            "A SHA-256 hash proves byte-level identity at the time measured; it does not prove evidence authenticity or that a flagged artifact is malicious. All findings are advisory and require human verification."
+          </div>
+        </div>
+
+        <div id="reportPreviewMeta" style="margin-bottom:18px; color:var(--text-secondary); font-size:13px;"></div>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button id="btnExportPdf" class="btn btn-primary">Download PDF Report</button>
+          <button id="btnExportJson" class="btn">Download JSON Report</button>
+          <button id="btnExportCsv" class="btn">Download CSV Report</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FINDING DETAIL DRAWER -->
+  <div id="findingDrawerBackdrop" class="drawer-backdrop hidden">
+    <aside class="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px;">
+        <div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+            <span id="drawerSeverityBadge" class="badge"></span>
+            <span id="drawerScoreBadge" class="pill mono"></span>
+            <span id="drawerRuleBadge" class="pill mono"></span>
+          </div>
+          <h2 id="drawerTitle" style="margin:0; font-size:16px;"></h2>
+        </div>
+        <button id="btnCloseDrawer" class="btn btn-sm">Close</button>
+      </div>
+
+      <div class="banner banner-advisory" style="margin-bottom:14px;">
+        <div><strong>Advisory Indicator:</strong> Heuristic score requires human verification. Review the raw observed artifact below before confirming.</div>
+      </div>
+
+      <h3 style="font-size:13px; text-transform:uppercase; color:var(--text-secondary); margin:12px 0 6px;">Observed Raw Fact</h3>
+      <div style="background:var(--bg-elevated); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12.5px;">
+        <div><strong>Evidence File:</strong> <span id="drawerEvidenceName" class="mono"></span></div>
+        <div><strong>Source Path:</strong> <span id="drawerSourcePath" class="mono"></span> &nbsp;|&nbsp; <strong>Record Offset:</strong> <span id="drawerOffset" class="mono"></span></div>
+        <div><strong>Event Time:</strong> <span id="drawerEventTime" class="mono"></span></div>
+        <pre id="drawerRawSnippet" class="snippet"></pre>
+      </div>
+
+      <h3 style="font-size:13px; text-transform:uppercase; color:var(--text-secondary); margin:16px 0 6px;">Explainable Score Breakdown (Capped at 100)</h3>
+      <div id="drawerBreakdownList"></div>
+
+      <h3 style="font-size:13px; text-transform:uppercase; color:var(--text-secondary); margin:16px 0 6px;">Examiner Review Decision</h3>
+      <div class="form-field">
+        <label for="drawerReviewStatus">Review Status</label>
+        <select id="drawerReviewStatus">
+          <option value="Needs Review">Needs Review</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Dismissed">Dismissed</option>
+          <option value="False Positive">False Positive</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="drawerExaminerNotes">Examiner Notes</label>
+        <textarea id="drawerExaminerNotes" rows="3" placeholder="Document verification steps, ticket reference, or false positive rationale..."></textarea>
+      </div>
+      <button id="btnSaveFindingReview" class="btn btn-primary" style="width:100%;">Save Review &amp; Log Audit Event</button>
+    </aside>
+  </div>
+
+  <script>
+    const state = {
+      cases: [],
+      activeCaseId: null,
+      activeCase: null,
+      evidence: [],
+      findings: [],
+      artifacts: [],
+      timeline: [],
+      audit: [],
+      iocs: [],
+      selectedFile: null,
+      activeFinding: null,
+      findingsSubtab: "alerts",
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getExaminer() {
+      return ($("globalExaminer").value || "Lead Examiner").trim();
+    }
+
+    function showError(msg) {
+      $("globalSuccessBanner").classList.add("hidden");
+      $("globalErrorText").textContent = msg;
+      $("globalErrorBanner").classList.remove("hidden");
+    }
+
+    function showSuccess(msg) {
+      $("globalErrorBanner").classList.add("hidden");
+      $("globalSuccessText").textContent = msg;
+      $("globalSuccessBanner").classList.remove("hidden");
+    }
+
+    function hideBanners() {
+      $("globalErrorBanner").classList.add("hidden");
+      $("globalSuccessBanner").classList.add("hidden");
+    }
+
+    function severityBadgeHtml(sev) {
+      const s = (sev || "Observed").toLowerCase();
+      if (s === "high") return '<span class="badge badge-high">High</span>';
+      if (s === "medium") return '<span class="badge badge-medium">Medium</span>';
+      if (s === "low") return '<span class="badge badge-low">Low</span>';
+      return '<span class="badge badge-observed">Observed</span>';
+    }
+
+    async function apiFetch(url, options = {}) {
+      const resp = await fetch(url, options);
+      if (!resp.ok) {
+        let detail = `HTTP ${resp.status}`;
+        try {
+          const data = await resp.json();
+          detail = data.detail || JSON.stringify(data);
+        } catch (_e) {}
+        throw new Error(detail);
+      }
+      const ct = resp.headers.get("content-type") || "";
+      if (ct.includes("application/json")) return resp.json();
+      return resp;
+    }
+
+    // Tab Navigation
+    document.querySelectorAll(".navtab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".navtab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    async function loadIOCs() {
+      state.iocs = await apiFetch("/api/iocs");
+      $("iocTableBody").innerHTML = state.iocs.map((i) => `
+        <tr>
+          <td><span class="pill">${esc(i.indicator_type)}</span></td>
+          <td class="mono" style="word-break:break-all;">${esc(i.value)}</td>
+          <td><span style="color:#fcd34d; font-size:11.5px;">${esc(i.source)}</span><br/><span style="color:var(--text-muted); font-size:11px;">${esc(i.description)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadCases(selectCaseId = null) {
+      state.cases = await apiFetch("/api/cases");
+      const sel = $("activeCaseSelect");
+      if (!state.cases.length) {
+        sel.innerHTML = '<option value="">-- No cases yet --</option>';
+        state.activeCaseId = null;
+        state.activeCase = null;
+        renderEmptyCaseViews();
+      } else {
+        sel.innerHTML = state.cases.map((c) =>
+          `<option value="${esc(c.case_id)}">${esc(c.case_id)} — ${esc(c.title)}</option>`
+        ).join("");
+        const chosen = selectCaseId && state.cases.some((c) => c.case_id === selectCaseId)
+          ? selectCaseId
+          : (state.activeCaseId && state.cases.some((c) => c.case_id === state.activeCaseId) ? state.activeCaseId : state.cases[0].case_id);
+        sel.value = chosen;
+        state.activeCaseId = chosen;
+      }
+
+      $("casesTableBody").innerHTML = state.cases.length ? state.cases.map((c) => `
+        <tr class="clickable-row" onclick="selectCase('${esc(c.case_id)}')">
+          <td class="mono">${esc(c.case_id)}</td>
+          <td><strong>${esc(c.title)}</strong></td>
+          <td>${esc(c.examiner)}</td>
+          <td><span class="pill">${esc(c.status)}</span></td>
+          <td class="mono">
+            <span style="color:#ef4444;">${c.kpis.high_alerts}</span> /
+            <span style="color:#f59e0b;">${c.kpis.medium_alerts}</span> /
+            <span style="color:#60a5fa;">${c.kpis.low_alerts}</span>
+          </td>
+        </tr>
+      `).join("") : '<tr><td colspan="5" class="empty-state">No cases created yet. Create one or click Load Demo Incident.</td></tr>';
+
+      if (state.activeCaseId) {
+        await refreshActiveCaseData();
+      }
+    }
+
+    async function selectCase(caseId) {
+      state.activeCaseId = caseId;
+      $("activeCaseSelect").value = caseId;
+      await refreshActiveCaseData();
+    }
+
+    function renderEmptyCaseViews() {
+      $("activeCaseBadge").textContent = "No Case Selected";
+      ["kpiEvidence", "kpiArtifacts", "kpiHigh", "kpiMedium", "kpiLow", "kpiNeedsReview"].forEach((id) => {
+        $(id).textContent = "0";
+      });
+      $("kpiEvidenceVerified").textContent = "0 verified read-only";
+      $("kpiConfirmed").textContent = "0 confirmed";
+      $("evidenceTableBody").innerHTML = '<tr><td colspan="6" class="empty-state">Select or create a case to manage evidence.</td></tr>';
+      $("findingsTableBody").innerHTML = '<tr><td colspan="6" class="empty-state">No active case selected.</td></tr>';
+      $("factsTableBody").innerHTML = '<tr><td colspan="5" class="empty-state">No active case selected.</td></tr>';
+      $("timelineList").innerHTML = '<div class="empty-state">No timeline events available.</div>';
+      $("auditTableBody").innerHTML = '<tr><td colspan="4" class="empty-state">No audit events recorded.</td></tr>';
+      $("reportPreviewMeta").textContent = "Select a case to export PDF, JSON, or CSV reports.";
+    }
+
+    async function refreshActiveCaseData() {
+      if (!state.activeCaseId) return renderEmptyCaseViews();
+      const cid = state.activeCaseId;
+      const [detail, evidence, artifacts, audit] = await Promise.all([
+        apiFetch(`/api/cases/${cid}`),
+        apiFetch(`/api/cases/${cid}/evidence`),
+        apiFetch(`/api/cases/${cid}/artifacts`),
+        apiFetch(`/api/cases/${cid}/audit`),
+      ]);
+      state.activeCase = detail;
+      state.evidence = evidence;
+      state.artifacts = artifacts;
+      state.audit = audit;
+
+      renderCaseDashboard(detail);
+      renderEvidenceTable();
+      await Promise.all([loadFindings(), loadTimeline()]);
+      renderAuditTable();
+      renderReportPreview(detail);
+    }
+
+    function renderCaseDashboard(c) {
+      $("activeCaseBadge").textContent = `${c.case_id} (${c.status})`;
+      $("kpiEvidence").textContent = c.kpis.total_evidence;
+      $("kpiEvidenceVerified").textContent = `${c.kpis.verified_evidence} verified read-only`;
+      $("kpiArtifacts").textContent = c.kpis.total_artifacts;
+      $("kpiHigh").textContent = c.kpis.high_alerts;
+      $("kpiMedium").textContent = c.kpis.medium_alerts;
+      $("kpiLow").textContent = c.kpis.low_alerts;
+      $("kpiNeedsReview").textContent = c.kpis.needs_review;
+      $("kpiConfirmed").textContent = `${c.kpis.confirmed_findings} confirmed`;
+      $("caseStatusSelect").value = c.status;
+      $("activeCaseSummaryBox").innerHTML = `
+        <div><strong>Title:</strong> ${esc(c.title)}</div>
+        <div><strong>Examiner:</strong> ${esc(c.examiner)} &nbsp;|&nbsp; <strong>Created:</strong> <span class="mono">${esc(c.created_at_display)}</span></div>
+        <div style="margin-top:4px; color:var(--text-muted);">${esc(c.notes || "No case notes.")}</div>
+      `;
+    }
+
+    function renderEvidenceTable() {
+      if (!state.evidence.length) {
+        $("evidenceTableBody").innerHTML = '<tr><td colspan="6" class="empty-state">No evidence ingested for this case yet.</td></tr>';
+        return;
+      }
+      $("evidenceTableBody").innerHTML = state.evidence.map((ev) => `
+        <tr>
+          <td>
+            <strong>${esc(ev.name)}</strong><br/>
+            <span style="font-size:11.5px; color:var(--text-secondary);">Source: ${esc(ev.source)}</span>
+          </td>
+          <td class="mono">${esc(ev.file_type.toUpperCase())}<br/><span style="color:var(--text-secondary);">${ev.size_bytes} B</span></td>
+          <td class="mono" style="font-size:11px; word-break:break-all; max-width:210px;">${esc(ev.sha256_initial)}</td>
+          <td class="mono" style="font-size:11px; word-break:break-all; max-width:210px;">${esc(ev.sha256_post_scan)}</td>
+          <td>
+            ${ev.integrity_status === "Verified"
+              ? '<span class="badge badge-verified">VERIFIED READ-ONLY</span>'
+              : '<span class="badge badge-mismatch">HASH MISMATCH</span>'}
+          </td>
+          <td class="mono" style="font-size:11.5px;">${esc(ev.imported_at_display)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadFindings() {
+      if (!state.activeCaseId) return;
+      const params = new URLSearchParams();
+      if ($("filterSeverity").value) params.set("severity", $("filterSeverity").value);
+      if ($("filterArtifactType").value) params.set("artifact_type", $("filterArtifactType").value);
+      if ($("filterReviewStatus").value) params.set("review_status", $("filterReviewStatus").value);
+      if ($("filterKeyword").value.trim()) params.set("q", $("filterKeyword").value.trim());
+
+      state.findings = await apiFetch(`/api/cases/${state.activeCaseId}/findings?${params.toString()}`);
+      renderFindingsTable();
+      renderFactsTable();
+    }
+
+    function renderFindingsTable() {
+      if (!state.findings.length) {
+        $("findingsTableBody").innerHTML = '<tr><td colspan="6" class="empty-state">No heuristic triage alerts match the current filters.</td></tr>';
+        return;
+      }
+      $("findingsTableBody").innerHTML = state.findings.map((f) => {
+        const art = f.artifact || {};
+        return `
+          <tr class="clickable-row" onclick="openFindingDrawer('${esc(f.finding_id)}')">
+            <td>${severityBadgeHtml(f.severity)}</td>
+            <td class="mono"><strong>${f.score}</strong>/100</td>
+            <td>
+              <strong>${esc(f.title)}</strong><br/>
+              <span class="mono" style="font-size:11px; color:var(--text-muted);">${esc(f.rule_id)}</span>
+            </td>
+            <td>
+              <span class="pill">${esc(art.artifact_type || "")}</span><br/>
+              <span class="mono" style="font-size:11px; color:var(--text-secondary);">${esc(f.evidence_name || "")} @ #${art.record_offset ?? 0}</span>
+            </td>
+            <td class="mono" style="font-size:11.5px;">${esc(art.event_time || "")}</td>
+            <td><span class="pill">${esc(f.review_status)}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderFactsTable() {
+      const kw = ($("filterKeyword").value || "").trim().toLowerCase();
+      const atype = $("filterArtifactType").value;
+      const filtered = state.artifacts.filter((a) => {
+        if (atype && a.artifact_type !== atype) return false;
+        if (kw && !a.value.toLowerCase().includes(kw) && !a.raw_snippet.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+      if (!filtered.length) {
+        $("factsTableBody").innerHTML = '<tr><td colspan="5" class="empty-state">No observed raw artifacts match the current filter.</td></tr>';
+        return;
+      }
+      $("factsTableBody").innerHTML = filtered.map((a) => `
+        <tr>
+          <td class="mono" style="font-size:11.5px;">${esc(a.event_time_display)}</td>
+          <td><span class="pill">${esc(a.artifact_type)}</span></td>
+          <td class="mono" style="font-size:11.5px;">${esc(a.evidence_name)} #${a.record_offset}</td>
+          <td style="max-width:260px; word-break:break-word;">${esc(a.value)}</td>
+          <td class="mono" style="font-size:11px; max-width:420px; word-break:break-all; color:var(--text-secondary);">${esc(a.raw_snippet)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadTimeline() {
+      if (!state.activeCaseId) return;
+      const params = new URLSearchParams();
+      if ($("tlFilterSeverity").value) params.set("severity", $("tlFilterSeverity").value);
+      if ($("tlFilterType").value) params.set("artifact_type", $("tlFilterType").value);
+      if ($("tlStartTime").value.trim()) params.set("start_time", $("tlStartTime").value.trim());
+      if ($("tlEndTime").value.trim()) params.set("end_time", $("tlEndTime").value.trim());
+
+      state.timeline = await apiFetch(`/api/cases/${state.activeCaseId}/timeline?${params.toString()}`);
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      if (!state.timeline.length) {
+        $("timelineList").innerHTML = '<div class="empty-state">No timeline events match the selected filters.</div>';
+        return;
+      }
+      $("timelineList").innerHTML = state.timeline.map((item) => {
+        const sevLower = (item.severity || "observed").toLowerCase();
+        return `
+          <div class="tl-item">
+            <div class="tl-dot tl-dot-${sevLower}"></div>
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="mono" style="font-size:12px; color:var(--accent-cyan); font-weight:700;">${esc(item.event_time_display)}</span>
+                ${severityBadgeHtml(item.severity)}
+                <span class="pill">${esc(item.artifact_type)}</span>
+                <span class="pill mono">${esc(item.evidence_name)} #${item.record_offset}</span>
+              </div>
+              <div>
+                ${item.finding_id
+                  ? `<button class="btn btn-sm" onclick="openFindingDrawer('${esc(item.finding_id)}')">Inspect Alert (${item.score}/100)</button>`
+                  : '<span style="font-size:11.5px; color:var(--text-muted);">Observed Baseline Fact</span>'}
+              </div>
+            </div>
+            <div style="font-weight:600; margin-bottom:4px;">${esc(item.value)}</div>
+            <pre class="snippet" style="margin:0;">${esc(item.raw_snippet)}</pre>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderAuditTable() {
+      if (!state.audit.length) {
+        $("auditTableBody").innerHTML = '<tr><td colspan="4" class="empty-state">No audit events recorded.</td></tr>';
+        return;
+      }
+      $("auditTableBody").innerHTML = state.audit.map((e) => `
+        <tr>
+          <td class="mono" style="font-size:11.5px;">${esc(e.timestamp_display)}</td>
+          <td>${esc(e.user)}</td>
+          <td><span class="pill pill-cyan mono">${esc(e.action)}</span></td>
+          <td style="word-break:break-word;">${esc(e.details)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderReportPreview(c) {
+      $("reportPreviewMeta").innerHTML = `
+        <div><strong>Tool:</strong> CyberTriage Lite v1.0 &nbsp;|&nbsp; <strong>Case ID:</strong> <span class="mono">${esc(c.case_id)}</span> &nbsp;|&nbsp; <strong>Examiner:</strong> ${esc(c.examiner)}</div>
+        <div><strong>Scope:</strong> ${c.kpis.total_evidence} quarantined evidence file(s), ${c.kpis.total_artifacts} observed raw facts, ${c.kpis.total_findings} advisory triage alerts (${c.kpis.high_alerts} High / ${c.kpis.medium_alerts} Medium / ${c.kpis.low_alerts} Low).</div>
+      `;
+    }
+
+    // Finding Detail Drawer
+    function openFindingDrawer(findingId) {
+      const f = state.findings.find((item) => item.finding_id === findingId);
+      if (!f) return;
+      state.activeFinding = f;
+      const art = f.artifact || {};
+      $("drawerSeverityBadge").className = `badge badge-${f.severity.toLowerCase()}`;
+      $("drawerSeverityBadge").textContent = f.severity;
+      $("drawerScoreBadge").textContent = `Score: ${f.score}/100`;
+      $("drawerRuleBadge").textContent = f.rule_id;
+      $("drawerTitle").textContent = f.title;
+      $("drawerEvidenceName").textContent = `${f.evidence_name || ""} (${f.evidence_sha256 ? f.evidence_sha256.slice(0, 16) + "..." : ""})`;
+      $("drawerSourcePath").textContent = art.source_path || "";
+      $("drawerOffset").textContent = `#${art.record_offset ?? 0}`;
+      $("drawerEventTime").textContent = art.event_time_display || art.event_time || "";
+      $("drawerRawSnippet").textContent = art.raw_snippet || "";
+
+      $("drawerBreakdownList").innerHTML = (f.score_breakdown || []).map((b) => `
+        <div class="factor-item">
+          <div>
+            <div style="font-weight:700; font-size:13px;">${esc(b.factor)}</div>
+            <div style="font-size:12px; color:var(--text-secondary);">${esc(b.reason)}</div>
+          </div>
+          <span class="pill pill-cyan mono">+${b.points} pts</span>
+        </div>
+      `).join("");
+
+      $("drawerReviewStatus").value = f.review_status;
+      $("drawerExaminerNotes").value = f.examiner_notes || "";
+      $("findingDrawerBackdrop").classList.remove("hidden");
+    }
+
+    $("btnCloseDrawer").addEventListener("click", () => {
+      $("findingDrawerBackdrop").classList.add("hidden");
+    });
+
+    $("btnSaveFindingReview").addEventListener("click", async () => {
+      if (!state.activeFinding) return;
+      try {
+        await apiFetch(`/api/findings/${state.activeFinding.finding_id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            review_status: $("drawerReviewStatus").value,
+            examiner_notes: $("drawerExaminerNotes").value,
+            examiner: getExaminer(),
+          }),
+        });
+        $("findingDrawerBackdrop").classList.add("hidden");
+        showSuccess(`Updated finding ${state.activeFinding.finding_id} review decision and logged audit event.`);
+        await refreshActiveCaseData();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    // Event Listeners
+    $("activeCaseSelect").addEventListener("change", async (e) => {
+      await selectCase(e.target.value);
+    });
+
+    $("createCaseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanners();
+      try {
+        const created = await apiFetch("/api/cases", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: $("caseTitleInput").value,
+            examiner: $("caseExaminerInput").value || getExaminer(),
+            notes: $("caseNotesInput").value,
+          }),
+        });
+        $("caseTitleInput").value = "";
+        $("caseNotesInput").value = "";
+        showSuccess(`Created case ${created.case_id}.`);
+        await loadCases(created.case_id);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    $("btnUpdateCaseStatus").addEventListener("click", async () => {
+      if (!state.activeCaseId) return showError("Select a case first.");
+      try {
+        await apiFetch(`/api/cases/${state.activeCaseId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: $("caseStatusSelect").value,
+            examiner: getExaminer(),
+          }),
+        });
+        showSuccess(`Case ${state.activeCaseId} status updated.`);
+        await loadCases(state.activeCaseId);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    $("btnRescanCase").addEventListener("click", async () => {
+      if (!state.activeCaseId) return showError("Select a case first.");
+      try {
+        const res = await apiFetch(`/api/cases/${state.activeCaseId}/scan?examiner=${encodeURIComponent(getExaminer())}`, {
+          method: "POST",
+        });
+        showSuccess(`Re-verified hashes and rescanned case (${res.findings_count} findings).`);
+        await loadCases(state.activeCaseId);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    async function runDemoSeed() {
+      hideBanners();
+      try {
+        const res = await apiFetch(`/api/demo/seed?examiner=${encodeURIComponent(getExaminer())}`, { method: "POST" });
+        showSuccess(`Demo case ${res.case_id} seeded (${res.ingested_files.join(", ")}) with ${res.kpis.total_findings} triage alerts.`);
+        await loadCases(res.case_id);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    $("btnSeedDemo").addEventListener("click", runDemoSeed);
+    $("btnSeedDemoDash").addEventListener("click", runDemoSeed);
+
+    // Drag-and-Drop Evidence Upload
+    const dropzone = $("dropzone");
+    const fileInput = $("evidenceFileInput");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        state.selectedFile = e.dataTransfer.files[0];
+        $("selectedFileLabel").textContent = `Selected: ${state.selectedFile.name} (${state.selectedFile.size} bytes)`;
+      }
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length) {
+        state.selectedFile = e.target.files[0];
+        $("selectedFileLabel").textContent = `Selected: ${state.selectedFile.name} (${state.selectedFile.size} bytes)`;
+      }
+    });
+
+    $("btnUploadEvidence").addEventListener("click", async () => {
+      hideBanners();
+      if (!state.activeCaseId) return showError("Create or select an active case before uploading evidence.");
+      if (!state.selectedFile) return showError("Choose or drop an evidence file first.");
+      const form = new FormData();
+      form.append("file", state.selectedFile);
+      form.append("source", $("evidenceSourceInput").value || "Uploaded Evidence");
+      form.append("examiner", getExaminer());
+
+      try {
+        const res = await apiFetch(`/api/cases/${state.activeCaseId}/evidence`, {
+          method: "POST",
+          body: form,
+        });
+        state.selectedFile = null;
+        fileInput.value = "";
+        $("selectedFileLabel").textContent = "";
+        showSuccess(
+          `Ingested '${res.evidence.name}' to read-only quarantine (${res.evidence.integrity_status}). ` +
+          `Extracted ${res.artifacts_extracted} artifacts.`
+        );
+        await loadCases(state.activeCaseId);
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    // Findings Subtabs & Filters
+    $("subtabAlertsBtn").addEventListener("click", () => {
+      state.findingsSubtab = "alerts";
+      $("subtabAlertsBtn").classList.add("btn-primary");
+      $("subtabFactsBtn").classList.remove("btn-primary");
+      $("alertsTableContainer").classList.remove("hidden");
+      $("factsTableContainer").classList.add("hidden");
+    });
+    $("subtabFactsBtn").addEventListener("click", () => {
+      state.findingsSubtab = "facts";
+      $("subtabFactsBtn").classList.add("btn-primary");
+      $("subtabAlertsBtn").classList.remove("btn-primary");
+      $("factsTableContainer").classList.remove("hidden");
+      $("alertsTableContainer").classList.add("hidden");
+    });
+
+    $("btnApplyFilters").addEventListener("click", () => loadFindings());
+    $("filterKeyword").addEventListener("keyup", (e) => { if (e.key === "Enter") loadFindings(); });
+    $("btnRefreshTimeline").addEventListener("click", () => loadTimeline());
+
+    // Report Exports
+    async function triggerExport(fmt) {
+      if (!state.activeCaseId) return showError("Select an active case before exporting reports.");
+      const url = `/api/cases/${state.activeCaseId}/export/${fmt}?examiner=${encodeURIComponent(getExaminer())}`;
+      window.location.href = url;
+      setTimeout(() => refreshActiveCaseData(), 600);
+    }
+
+    $("btnExportPdf").addEventListener("click", () => triggerExport("pdf"));
+    $("btnExportJson").addEventListener("click", () => triggerExport("json"));
+    $("btnExportCsv").addEventListener("click", () => triggerExport("csv"));
+
+    // Boot
+    (async function init() {
+      try {
+        await Promise.all([loadIOCs(), loadCases()]);
+      } catch (err) {
+        showError(`Initialization failed: ${err.message}`);
+      }
+    })();
+  </script>
+</body>
+</html>
